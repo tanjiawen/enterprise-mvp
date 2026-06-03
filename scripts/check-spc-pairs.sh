@@ -35,7 +35,7 @@ cd "$ROOT"
 if [ "$STAGED_ONLY" = "1" ]; then
 	# pre-commit 场景：只看 staged 的 .ts（即将进 commit 的）
 	if ! command -v git >/dev/null 2>&1; then
-		echo "⚠ git not found, --staged 无意义, falling back to all .ts" >&2
+		echo "[!] git not found, --staged 无意义, falling back to all .ts" >&2
 		MAP_FILES=$(find . -name "*.ts" \
 			-not -path "*/node_modules/*" \
 			-not -path "*/dist/*" \
@@ -47,7 +47,7 @@ if [ "$STAGED_ONLY" = "1" ]; then
 elif [ "$CHANGED_ONLY" = "1" ]; then
 	# 工作树 vs HEAD：staged + unstaged
 	if ! command -v git >/dev/null 2>&1; then
-		echo "⚠ git not found, falling back to all .ts" >&2
+		echo "[!] git not found, falling back to all .ts" >&2
 		MAP_FILES=$(find . -name "*.ts" \
 			-not -path "*/node_modules/*" \
 			-not -path "*/dist/*" \
@@ -85,17 +85,17 @@ done
 
 # ── 输出 ──────────────────────────────────────────────────────────
 if [ ${#MISSING[@]} -eq 0 ]; then
-	echo "✅ spc-check: $TOTAL .ts files all paired with .spc"
+	echo "[OK] spc-check: $TOTAL .ts files all paired with .spc"
 	exit 0
 fi
 
-echo "⚠️  spc-check: $TOTAL .ts files checked, ${#MISSING[@]} missing .spc:"
+echo "[!]  spc-check: $TOTAL .ts files checked, ${#MISSING[@]} missing .spc:"
 for m in "${MISSING[@]}"; do
 	echo "   - $m"
 done
 
 if [ "$STRICT" = "1" ]; then
-	echo "❌ spc-check: strict mode → exit 1"
+	echo "[X] spc-check: strict mode → exit 1"
 	exit 1
 fi
 

@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
-# install-spc-precommit.sh — 把 ND-SPC pre-commit 检查装到 hook
+# install-spc-precommit.sh — 把 ND-SPC + SKILL pre-commit 检查装到 hook
+# 实施 agent.md §3.3 三件套契约 P1/P2:
+#   P1: 新增 .ts 必须配对 .spc
+#   P2: 新增工具/扩展 .ts 必须配对 SKILL.md
+# 两者由 git diff --staged 触发,只检本次改动的 .ts(避免每次全扫)
 #
 # 用法（在 enterprise-mvp 根目录）：
 #   bash scripts/install-spc-precommit.sh
@@ -20,7 +24,7 @@ cd "$(dirname "$0")/.."
 ROOT="$(pwd)"
 
 if [ ! -d "$ROOT/.git" ]; then
-	echo "❌ 未找到 .git 目录。请在 git 仓库内运行。"
+	echo "[X] 未找到 .git 目录。请在 git 仓库内运行。"
 	exit 1
 fi
 
@@ -37,24 +41,27 @@ else
 	TARGET_DESC="git 原生 (.git/hooks/pre-commit)"
 fi
 
-# ── ND-SPC 检查片段（用 marker 包裹，便于以后定位/移除）──────────────
-SPC_SNIPPET='
-# >>> ND-SPC pre-commit check (auto-managed) >>>
-# 校验 staged 的 .ts 是否都有同名 .spc
+# ── 三件套 pre-commit 检查片段（用 marker 包裹，便于以后定位/移除）──
+# 实施 P1 (.ts ↔ .spc) + P2 (工具 .ts ↔ SKILL.md)
+TRINITY_SNIPPET='
+# >>> ND-SPC + SKILL pre-commit check (auto-managed, agent.md §3.3 P1/P2) >>>
 ROOT_DIR="$(git rev-parse --show-toplevel)"
 if [ -f "$ROOT_DIR/scripts/check-spc-pairs.sh" ]; then
     bash "$ROOT_DIR/scripts/check-spc-pairs.sh" --staged --strict
 fi
-# <<< ND-SPC pre-commit check <<<'
+if [ -f "$ROOT_DIR/scripts/check-skill-pairs.sh" ]; then
+    bash "$ROOT_DIR/scripts/check-skill-pairs.sh" --staged --strict
+fi
+# <<< ND-SPC + SKILL pre-commit check <<<'
 
 # ── 若已存在：不覆盖，提示手动合并 ──────────────────────────────────
 if [ -f "$HOOK_FILE" ]; then
-	echo "⚠️  $HOOK_FILE 已存在，未覆盖。"
+	echo "[!]  $HOOK_FILE 已存在，未覆盖。"
 	echo "   目标位置：$TARGET_DESC"
 	echo ""
 	echo "   请在 hook 里追加以下片段（任意位置，建议放在最后）："
 	echo "   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-	echo "$SPC_SNIPPET" | sed 's/^/   /'
+	echo "$TRINITY_SNIPPET" | sed 's/^/   /'
 	echo "   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 	echo ""
 	echo "   已存在 hook 内容（前 20 行）："
@@ -67,15 +74,21 @@ fi
 # ── 写入新 hook ────────────────────────────────────────────────────
 cat > "$HOOK_FILE" <<EOF
 #!/usr/bin/env bash
-# $HOOK_FILE — ND-SPC pre-commit check
+# $HOOK_FILE — ND-SPC + SKILL pre-commit check
 # 自动生成于 install-spc-precommit.sh
-# 规则：staged 的 .ts 必须配对 .spc，否则 commit 失败
+# 规则：
+#   P1 (SPC) : staged 的 .ts 必须配对 .spc
+#   P2 (SKILL): staged 的工具 .ts 必须配对 SKILL.md
+# 失败则 commit 被拒。
+# 见 agent.md §3.3 三件套契约。
 
 set -euo pipefail
 
-$SPC_SNIPPET
+$TRINITY_SNIPPET
 EOF
 
 chmod +x "$HOOK_FILE"
-echo "✅ 已安装 $TARGET_DESC"
-echo "   每次 commit 会检查 staged 的 .ts 是否都有 .spc"
+echo "[OK] 已安装 $TARGET_DESC"
+echo "   每次 commit 会检查 staged 的:"
+echo "     P1 — .ts <-> .spc 配对"
+echo "     P2 — 工具/扩展 .ts <-> SKILL.md 配对"
