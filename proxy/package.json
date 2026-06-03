@@ -1,0 +1,11 @@
+{
+  "name": "enterprise-mvp-proxy",
+  "version": "1.0.0",
+  "description": "enterprise-mvp search proxy \u2014 holds API keys locally",
+  "type": "module",
+  "main": "server.ts",
+  "scripts": {
+    "start": "node --import tsx/esm server.ts",
+    "dev": "node --import tsx/esm --watch server.ts"
+  }
+}

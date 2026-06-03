@@ -17,3 +17,7 @@ npm-debug.log*
 # 临时文件
 *.tmp
 *.temp
+
+# 依赖与构建产物(不入 git,见 agent.md §4.3)
+node_modules/
+feishu-bot/dist/

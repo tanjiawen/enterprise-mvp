@@ -1,0 +1,74 @@
+architecture enterprise-mvp
+
+# 整体架构
+
+                    ┌──────────────────────────────────┐
+                    │         飞书客户端                 │
+                    │   (私聊 / 群聊 @机器人)            │
+                    └──────────────┬───────────────────┘
+                                   │ HTTPS Webhook
+                                   ▼
+                    ┌──────────────────────────────────┐
+                    │      Feishu Bot Server (3048)     │
+                    │   feishu-bot/src/server.ts        │
+                    │                                  │
+                    │  • 飞书事件接收与签名验证           │
+                    │  • 消息 → Pi RPC 转发             │
+                    │  • Pi 输出 → 飞书消息格式化        │
+                    │  • 会话管理（openId→sessionId）   │
+                    └──────────────┬───────────────────┘
+                                   │ stdin/stdout JSONL
+                                   ▼
+                    ┌──────────────────────────────────┐
+                    │       Pi Agent (RPC 模式)           │
+                    │   pi --mode rpc --thinking low     │
+                    │                                  │
+                    │  Extensions (TUI & 工具)          │
+                    │  ├── mvp_image_read               │
+                    │  ├── query (搜索引擎)             │
+                    │  └── fetch (网页抓取)             │
+                    │                                  │
+                    │  Skills (知识)                    │
+                    │  ├── web-search                   │
+                    │  ├── search-workflow              │
+                    │  ├── image-read                   │
+                    │  └── result-presenter            │
+                    │                                  │
+                    │  Provider: minimax-cn (MiniMax-M3) │
+                    └──────────────┬───────────────────┘
+                                   │ HTTP (代理转发)
+                                   ▼
+                    ┌──────────────────────────────────┐
+                    │    Proxy Server (3047)             │
+                    │   proxy/server.ts                  │
+                    │                                  │
+                    │  Tavily API    → app.tavily.com    │
+                    │  Exa API      → api.exa.ai        │
+                    │  AnySearch    → anysearch.ai      │
+                    └──────────────────────────────────┘
+
+# 进程端口
+
+3047  proxy-server    本地搜索代理
+3048  feishu-bot       飞书 Webhook 接收
+stdin  pi-rpc          Pi Agent (子进程)
+
+# 工具 → 飞书映射
+
+Pi text stream    →  飞书文本消息 (markdown)
+Pi tool_call     →  静默（不打扰用户）
+Pi tool_result  →  飞书卡片 (post)
+Pi done         →  飞书文本（可选）
+
+# 会话管理
+
+飞书 openId
+    │
+    ▼
+SessionManager.getOrCreate(openId)
+    │
+    ▼
+Pi sessionId = `feishu_${openId}`
+    │
+    ▼
+Pi prompt(message, sessionId)  ← 续接上下文

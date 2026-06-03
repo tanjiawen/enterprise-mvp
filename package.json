@@ -1,0 +1,36 @@
+{
+  "name": "enterprise-mvp",
+  "version": "1.0.0",
+  "description": "> 本文档是 enterprise-mvp 的完整使用和开发指南。 > 包含安装配置、使用方法、架构解析、扩展指南和学习路径。 > 配套源码含逐行中文注释，可作为 TypeScript + Agent 开发的学习参考。",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "check": "biome check .",
+    "check:fix": "biome check --write .",
+    "check:spc": "bash scripts/check-spc-pairs.sh",
+    "check:spc:strict": "bash scripts/check-spc-pairs.sh --strict",
+    "check:spc:changed": "bash scripts/check-spc-pairs.sh --changed",
+    "check:spc:staged": "bash scripts/check-spc-pairs.sh --staged",
+    "check:skill": "bash scripts/check-skill-pairs.sh",
+    "check:skill:strict": "bash scripts/check-skill-pairs.sh --strict",
+    "check:skill:changed": "bash scripts/check-skill-pairs.sh --changed",
+    "check:skill:staged": "bash scripts/check-skill-pairs.sh --staged",
+    "check:all": "npm run check && npm run check:spc && npm run check:skill"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tanjiawen/enterprise-mvp.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/tanjiawen/enterprise-mvp/issues"
+  },
+  "homepage": "https://github.com/tanjiawen/enterprise-mvp#readme",
+  "devDependencies": {
+    "@biomejs/biome": "^2.3.5",
+    "tsx": "^4.22.4"
+  }
+}
